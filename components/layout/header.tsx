@@ -30,6 +30,38 @@ export function Header() {
     return date.toISOString().slice(0, 19).replace('T', ' ') + ' UTC';
   };
 
+  // Data feed health, refreshed every 5 minutes
+  const [degradedFeeds, setDegradedFeeds] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!session?.user) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch('/api/health/feeds', { cache: 'no-store' });
+        if (!res.ok) return;
+        const body = await res.json();
+        const feeds: Array<{ label: string; status: string; ageMinutes: number | null }> = body?.data?.feeds ?? [];
+        const bad = feeds
+          .filter((f) => f.status !== 'OK')
+          .map((f) =>
+            f.status === 'DOWN' || f.ageMinutes === null
+              ? `${f.label}: ${f.status}`
+              : `${f.label}: ${f.status} (${f.ageMinutes < 120 ? `${Math.round(f.ageMinutes)} min` : `${(f.ageMinutes / 60).toFixed(1)} h`} old)`
+          );
+        if (!cancelled) setDegradedFeeds(bad);
+      } catch {
+        // Leave the last known state
+      }
+    };
+    load();
+    const timer = setInterval(load, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [session?.user]);
+  const isDegraded = !!degradedFeeds && degradedFeeds.length > 0;
+
   const hasAIAccess = session?.user?.role === 'user_ai' || session?.user?.role === 'admin';
 
   return (
@@ -51,10 +83,15 @@ export function Header() {
       </div>
 
       <div className="flex items-center gap-4">
-        {/* System status — TODO: wire up to /api/health (bg-intel-amber = degraded, bg-intel-red = down) */}
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-intel-cyan" />
-          <span className="text-[10px] font-mono uppercase text-intel-muted">SYSTEM NOMINAL</span>
+        {/* System status from /api/health/feeds */}
+        <div
+          className="flex items-center gap-2 cursor-default"
+          title={isDegraded ? `Degraded feeds:\n${degradedFeeds!.join('\n')}` : 'All data feeds current'}
+        >
+          <span className={`h-2 w-2 rounded-full ${isDegraded ? 'bg-intel-amber' : 'bg-intel-cyan'}`} />
+          <span className={`text-[10px] font-mono uppercase ${isDegraded ? 'text-intel-amber' : 'text-intel-muted'}`}>
+            {isDegraded ? 'DATA DEGRADED' : 'SYSTEM NOMINAL'}
+          </span>
         </div>
 
         <div className="flex items-center gap-2 text-intel-muted">

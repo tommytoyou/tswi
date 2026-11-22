@@ -133,7 +133,7 @@ export async function GET() {
             maxWidth: '800px',
           }}
         >
-          Real-time monitoring of solar activity and AI-powered predictions
+          Real-time solar and geomagnetic monitoring with NOAA SWPC flare forecasts
         </p>
       </div>
     ),

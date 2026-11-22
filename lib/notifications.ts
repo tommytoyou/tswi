@@ -14,6 +14,8 @@ interface EmailOptions {
   subject: string;
   html: string;
   text?: string;
+  /** Overrides EMAIL_FROM */
+  from?: string;
 }
 
 export interface ResendSendResult {
@@ -44,7 +46,7 @@ export async function sendViaResend(options: EmailOptions): Promise<ResendSendRe
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        from: process.env.EMAIL_FROM || 'onboarding@resend.dev',
+        from: options.from || process.env.EMAIL_FROM || 'onboarding@resend.dev',
         to: options.to,
         subject: options.subject,
         html: options.html,

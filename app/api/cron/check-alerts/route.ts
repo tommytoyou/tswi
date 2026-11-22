@@ -3,6 +3,7 @@ import { checkCronAuth } from '@/lib/cron-auth';
 import { getCollection, getTimeSeriesCollection } from '@/lib/db';
 import { AlertRule, AlertOperator, AlertMetric, TriggeredAlert } from '@/lib/types';
 import { sendAlertRuleNotifications } from '@/lib/notifications';
+import { checkFeedHealth, notifyFeedHealthChanges } from '@/lib/feed-health';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -255,6 +256,23 @@ export async function GET(request: Request) {
       }
     }
 
+    // Data feed health: email once per feed when it goes STALE or DOWN
+    let feedHealth: Record<string, unknown> | undefined;
+    try {
+      const report = await checkFeedHealth();
+      const notified = await notifyFeedHealthChanges(report);
+      feedHealth = {
+        overall: report.overall,
+        degraded: report.feeds.filter((f) => f.status !== 'OK').map((f) => `${f.id}:${f.status}`),
+        emailed: notified.emailed,
+        recovered: notified.recovered,
+      };
+      errors.push(...notified.errors);
+    } catch (feedError: any) {
+      console.error('[Cron] Feed health check failed:', feedError);
+      errors.push(`feed health: ${feedError.message || feedError}`);
+    }
+
     const duration = Date.now() - startTime;
 
     return NextResponse.json({
@@ -269,6 +287,7 @@ export async function GET(request: Request) {
         duration_ms: duration,
       },
       current_metrics: metrics,
+      feed_health: feedHealth,
       errors: errors.length > 0 ? errors : undefined,
       checked_at: new Date().toISOString(),
     });

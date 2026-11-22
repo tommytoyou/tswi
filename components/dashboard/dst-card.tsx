@@ -88,6 +88,15 @@ export function DstCard() {
     Dst: d.dst_nt,
   }));
 
+  // One x-axis tick per UTC day: each UTC midnight inside the data range
+  const dayTicks: number[] = [];
+  if (chartData.length > 0) {
+    const DAY_MS = 86400000;
+    const first = chartData[0].time;
+    const last = chartData[chartData.length - 1].time;
+    for (let t = Math.ceil(first / DAY_MS) * DAY_MS; t <= last; t += DAY_MS) dayTicks.push(t);
+  }
+
   // Find min Dst in the period (most intense storm)
   const minDst = Math.min(...chartData.map(d => d.Dst));
 
@@ -189,6 +198,8 @@ export function DstCard() {
                 dataKey="time"
                 type="number"
                 domain={['dataMin', 'dataMax']}
+                ticks={dayTicks}
+                interval={0}
                 tickFormatter={(time) => format(new Date(time), 'MMM d')}
                 stroke={chartTheme.textColor}
                 style={{ fontSize: chartTheme.fontSize }}
