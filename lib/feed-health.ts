@@ -12,8 +12,18 @@ import { sendViaResend } from '@/lib/notifications';
  * - OK:    otherwise.
  *
  * NOAA feeds are checked at the source (the same URLs the app's routes use).
+ * A NOAA probe that throws or returns no timestamp is retried up to 2 more
+ * times, 5 seconds apart, before the feed is reported DOWN: NOAA briefly serves
+ * empty files (e.g. the GloTEC index is [] while it is rewritten).
  * The TLE catalog and SATCAT are checked by their last successful refresh in
- * MongoDB, since only the throttled refresh jobs may contact CelesTrak.
+ * MongoDB, since only the throttled refresh jobs may contact CelesTrak; those
+ * probes are not retried.
+ *
+ * Email alerts (notifyFeedHealthChanges) add two more guards against flapping:
+ * - A feed is emailed only after 2 consecutive non-OK checks (the cron runs
+ *   every 5 minutes, so about 10 minutes of real outage).
+ * - An alerted feed counts as recovered only after it has been OK continuously
+ *   for 30 minutes. Until then no new email is sent for it.
  */
 
 export type FeedStatus = 'OK' | 'STALE' | 'DOWN';
@@ -185,11 +195,37 @@ async function lastRefreshSuccess(metaId: string): Promise<Date | null> {
   return doc?.lastSuccessAt ? new Date(doc.lastSuccessAt) : null;
 }
 
+/** Feeds whose probes read MongoDB rather than NOAA; these are not retried. */
+const NO_RETRY: ReadonlySet<FeedId> = new Set<FeedId>(['tle_catalog', 'satcat']);
+const PROBE_RETRIES = 2;
+const PROBE_RETRY_DELAY_MS = 5000;
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Run a feed's probe. NOAA probes that throw or return no timestamp are retried
+ * up to PROBE_RETRIES more times, PROBE_RETRY_DELAY_MS apart; the last failure
+ * (thrown error or null) is what the caller sees.
+ */
+async function runProbe(id: FeedId): Promise<Date | null> {
+  const attempts = NO_RETRY.has(id) ? 1 : 1 + PROBE_RETRIES;
+  for (let attempt = 1; ; attempt++) {
+    const isLast = attempt >= attempts;
+    try {
+      const newest = await PROBES[id]();
+      if ((newest && !isNaN(newest.getTime())) || isLast) return newest;
+    } catch (error) {
+      if (isLast) throw error;
+    }
+    await sleep(PROBE_RETRY_DELAY_MS);
+  }
+}
+
 async function checkFeed(id: FeedId, now: number): Promise<FeedHealth> {
   const { label, staleAfterMinutes } = FEED_THRESHOLDS[id];
   const base = { id, label, staleAfterMinutes };
   try {
-    const newest = await PROBES[id]();
+    const newest = await runProbe(id);
     if (!newest || isNaN(newest.getTime())) {
       return { ...base, status: 'DOWN', newest: null, ageMinutes: null, error: 'no timestamp in data' };
     }
@@ -219,18 +255,27 @@ export async function checkFeedHealth(): Promise<FeedHealthReport> {
 }
 
 // ---------------------------------------------------------------------------
-// Email notification: one email per feed per outage, state in MongoDB
+// Email notification: one email per feed per outage, state in MongoDB.
+// A feed is emailed after FAILURES_BEFORE_ALERT consecutive non-OK checks and
+// counts as recovered after RECOVERY_HOLD_MS of continuous OK.
 // ---------------------------------------------------------------------------
 
 const ALERT_TO = 'tom@iamtomerickson.com';
 const ALERT_FROM = 'TSWI Feed Monitor <deepspace@tswi.us>';
 const STATE_COLLECTION = 'feed_health_state';
+const FAILURES_BEFORE_ALERT = 2;
+const RECOVERY_HOLD_MS = 30 * 60 * 1000;
 
 interface FeedAlertState {
   _id: FeedId;
   /** true while an outage email has been sent and the feed has not recovered */
   alerted: boolean;
+  /** status from the most recent check */
   status: FeedStatus;
+  /** non-OK checks in a row; reset to 0 by an OK check */
+  consecutiveFailures: number;
+  /** start of the current run of OK checks; null while the feed is non-OK */
+  okSince: Date | null;
   alertedAt?: Date;
   recoveredAt?: Date;
   updatedAt: Date;
@@ -244,8 +289,10 @@ export function formatAge(minutes: number | null): string {
 }
 
 /**
- * Email once when a feed becomes STALE or DOWN. The feed is not emailed again
- * until it has returned to OK. Returns the ids emailed in this run.
+ * Email once when a feed has been STALE or DOWN for FAILURES_BEFORE_ALERT
+ * consecutive checks. The feed is not emailed again until it has been OK
+ * continuously for RECOVERY_HOLD_MS. Every run records each feed's
+ * consecutiveFailures and okSince. Returns the ids emailed and recovered.
  */
 export async function notifyFeedHealthChanges(report: FeedHealthReport): Promise<{
   emailed: FeedId[];
@@ -262,17 +309,22 @@ export async function notifyFeedHealthChanges(report: FeedHealthReport): Promise
   const newlyFailing: FeedHealth[] = [];
   for (const feed of report.feeds) {
     const prev = states.get(feed.id);
-    if (feed.status === 'OK') {
-      if (prev?.alerted) {
-        await collection.updateOne(
-          { _id: feed.id },
-          { $set: { alerted: false, status: 'OK', recoveredAt: now, updatedAt: now } }
-        );
-        recovered.push(feed.id);
-      }
-    } else if (!prev?.alerted) {
+    const ok = feed.status === 'OK';
+    const consecutiveFailures = ok ? 0 : (prev?.consecutiveFailures ?? 0) + 1;
+    const okSince = ok ? (prev?.okSince ? new Date(prev.okSince) : now) : null;
+
+    const update: Partial<FeedAlertState> = { status: feed.status, consecutiveFailures, okSince, updatedAt: now };
+    if (!prev) update.alerted = false;
+
+    if (ok && prev?.alerted && okSince && now.getTime() - okSince.getTime() >= RECOVERY_HOLD_MS) {
+      update.alerted = false;
+      update.recoveredAt = now;
+      recovered.push(feed.id);
+    } else if (!ok && !prev?.alerted && consecutiveFailures >= FAILURES_BEFORE_ALERT) {
       newlyFailing.push(feed);
     }
+
+    await collection.updateOne({ _id: feed.id }, { $set: update }, { upsert: true });
   }
 
   if (newlyFailing.length === 0) return { emailed, recovered, errors };
