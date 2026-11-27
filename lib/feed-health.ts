@@ -24,6 +24,9 @@ import { sendViaResend } from '@/lib/notifications';
  *   every 5 minutes, so about 10 minutes of real outage).
  * - An alerted feed counts as recovered only after it has been OK continuously
  *   for 30 minutes. Until then no new email is sent for it.
+ * - Each feed is emailed at most once per 24 hours, even across recoveries.
+ * - A feed is claimed in MongoDB (atomic update) before the email is sent, so
+ *   overlapping cron runs cannot both email the same feed.
  */
 
 export type FeedStatus = 'OK' | 'STALE' | 'DOWN';
@@ -265,6 +268,10 @@ const ALERT_FROM = 'TSWI Feed Monitor <deepspace@tswi.us>';
 const STATE_COLLECTION = 'feed_health_state';
 const FAILURES_BEFORE_ALERT = 2;
 const RECOVERY_HOLD_MS = 30 * 60 * 1000;
+/** At most one email per feed in this window, even across recoveries */
+const EMAIL_COOLDOWN_MS = 24 * 60 * 60 * 1000;
+/** After a failed send, wait this long before the feed may be emailed again */
+const SEND_RETRY_MS = 60 * 60 * 1000;
 
 interface FeedAlertState {
   _id: FeedId;
@@ -278,6 +285,8 @@ interface FeedAlertState {
   okSince: Date | null;
   alertedAt?: Date;
   recoveredAt?: Date;
+  /** no email for this feed before this time; not cleared by recovery */
+  nextEmailAllowedAt?: Date;
   updatedAt: Date;
 }
 
@@ -306,7 +315,7 @@ export async function notifyFeedHealthChanges(report: FeedHealthReport): Promise
   const recovered: FeedId[] = [];
   const errors: string[] = [];
 
-  const newlyFailing: FeedHealth[] = [];
+  const candidates: FeedHealth[] = [];
   for (const feed of report.feeds) {
     const prev = states.get(feed.id);
     const ok = feed.status === 'OK';
@@ -320,11 +329,38 @@ export async function notifyFeedHealthChanges(report: FeedHealthReport): Promise
       update.alerted = false;
       update.recoveredAt = now;
       recovered.push(feed.id);
-    } else if (!ok && !prev?.alerted && consecutiveFailures >= FAILURES_BEFORE_ALERT) {
-      newlyFailing.push(feed);
+    } else if (
+      !ok &&
+      !prev?.alerted &&
+      consecutiveFailures >= FAILURES_BEFORE_ALERT &&
+      (!prev?.nextEmailAllowedAt || now.getTime() >= new Date(prev.nextEmailAllowedAt).getTime())
+    ) {
+      candidates.push(feed);
     }
 
     await collection.updateOne({ _id: feed.id }, { $set: update }, { upsert: true });
+  }
+
+  // Claim each candidate before sending. The filter makes this atomic, so a
+  // concurrent run that already claimed the feed leaves modifiedCount at 0.
+  const newlyFailing: FeedHealth[] = [];
+  for (const feed of candidates) {
+    const claim = await collection.updateOne(
+      {
+        _id: feed.id,
+        alerted: { $ne: true },
+        $or: [{ nextEmailAllowedAt: { $exists: false } }, { nextEmailAllowedAt: { $lte: now } }],
+      },
+      {
+        $set: {
+          alerted: true,
+          alertedAt: now,
+          nextEmailAllowedAt: new Date(now.getTime() + EMAIL_COOLDOWN_MS),
+          updatedAt: now,
+        },
+      }
+    );
+    if (claim.modifiedCount === 1) newlyFailing.push(feed);
   }
 
   if (newlyFailing.length === 0) return { emailed, recovered, errors };
@@ -339,25 +375,22 @@ export async function notifyFeedHealthChanges(report: FeedHealthReport): Promise
       ? `[TSWI] ${newlyFailing[0].label} is ${newlyFailing[0].status} (${newlyFailing[0].newest ? formatAge(newlyFailing[0].ageMinutes) + ' old' : 'no data'})`
       : `[TSWI] ${newlyFailing.length} data feeds degraded`;
   const lines = newlyFailing.map(describe);
-  const footer = `Checked at ${report.checkedAt}. No further email for these feeds until they recover.`;
+  const footer = `Checked at ${report.checkedAt}. No further email for these feeds until they recover, and never more than one per feed in 24 hours.`;
   const text = `${lines.join('\n')}\n\n${footer}`;
   const html = `<ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}</ul><p style="color:#666">${footer}</p>`;
 
   const result = await sendViaResend({ to: ALERT_TO, from: ALERT_FROM, subject, html, text });
   if (!result.ok) {
-    // State is left unchanged so the next cron run retries the email
+    // Release the claim, but hold off an hour before trying this feed again
+    await collection.updateMany(
+      { _id: { $in: newlyFailing.map((f) => f.id) } },
+      { $set: { alerted: false, nextEmailAllowedAt: new Date(now.getTime() + SEND_RETRY_MS), updatedAt: now } }
+    );
     errors.push(`feed health email: ${result.error}`);
     return { emailed, recovered, errors };
   }
 
-  for (const feed of newlyFailing) {
-    await collection.updateOne(
-      { _id: feed.id },
-      { $set: { alerted: true, status: feed.status, alertedAt: now, updatedAt: now } },
-      { upsert: true }
-    );
-    emailed.push(feed.id);
-  }
+  for (const feed of newlyFailing) emailed.push(feed.id);
 
   return { emailed, recovered, errors };
 }
