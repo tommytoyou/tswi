@@ -4,7 +4,7 @@ The model only rewords: the odds come from the gradient boosting models, and
 the explanation is checked so it can't invent or change a percentage. If
 Ollama isn't running, or the wording fails the check, a fixed template is used.
 
-    python explain.py                       # uses llama3.2:3b
+    python explain.py                       # uses gemma3:4b
     python explain.py --model qwen2.5:3b
 """
 from __future__ import annotations
@@ -55,7 +55,7 @@ def check(text: str, fc: dict) -> bool:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default="llama3.2:3b")
+    ap.add_argument("--model", default="gemma3:4b")
     ap.add_argument("--forecast", default=str(HERE / "output" / "forecast_latest.json"))
     args = ap.parse_args()
     fc = json.loads(Path(args.forecast).read_text())

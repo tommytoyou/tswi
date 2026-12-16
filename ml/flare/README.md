@@ -43,6 +43,8 @@ percentage the model didn't produce, it is thrown away and a fixed template is u
 - SDO/HMI SHARP magnetic parameters (2010 on) are a possible upgrade; they need a much larger download.
 
 ## Run it (Windows)
+Quickest: from this folder run `powershell -ExecutionPolicy Bypass -File setup.ps1`, which does all the steps below.
+
 Folder used below: `C:\Users\tommy\tswi-ml\ml\flare`. Results land in its `data`, `models`,
 `reports` and `output` subfolders.
 
@@ -59,7 +61,7 @@ python forecast.py
 python explain.py
 ```
 
-`ollama list` shows the models already on the PC. If none is a small (about 3B) model, run `ollama pull llama3.2:3b`; to use another one, run `python explain.py --model NAME`.
+`ollama list` shows the models already on the PC. The default is gemma3:4b. If that isn't listed, run `ollama pull gemma3:4b`; to use another one, run `python explain.py --model NAME`.
 
 `download.py` fetches about 22,000 small files; it can be stopped and run again and will carry on.
 
