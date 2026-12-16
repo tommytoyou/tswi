@@ -1,0 +1,7 @@
+:Product: Report and Forecast of Solar and Geophysical Activity
+:Issued: 2024 May 10 2200 UTC
+III.  Event probabilities 11 May-13 May
+Class M    95/95/95
+Class X    75/75/75
+Proton     99/90/80
+PFLA       yellow

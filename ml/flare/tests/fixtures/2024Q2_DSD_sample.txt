@@ -1,0 +1,10 @@
+:Product: Daily Solar Data         quar_DSD.txt
+:Issued: 2025 UT 07 Jul 2024
+#
+#                         Sunspot       Stanford GOES15
+#           Radio  SESC     Area          Solar  X-Ray  ------ Flares ------
+#           Flux  Sunspot  10E-6   New     Mean  Bkgd    X-Ray      Optical
+#  Date     10.7cm Number  Hemis. Regions Field  Flux   C  M  X  S  1  2  3
+#--------------------------------------------------------------------------- 
+2024 04 01  125     50      112      1    -999      *   0  1  0  2  0  0  0
+2024 04 05  121     81      310      3    -999      *   5  0  0  0  0  0  0
