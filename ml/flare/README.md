@@ -54,10 +54,12 @@ pip install -r requirements.txt
 python download.py
 python features.py
 python train.py
-ollama pull llama3.2:3b
+ollama list
 python forecast.py
 python explain.py
 ```
+
+`ollama list` shows the models already on the PC. If none is a small (about 3B) model, run `ollama pull llama3.2:3b`; to use another one, run `python explain.py --model NAME`.
 
 `download.py` fetches about 22,000 small files; it can be stopped and run again and will carry on.
 
