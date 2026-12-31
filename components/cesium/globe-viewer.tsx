@@ -10,6 +10,7 @@ import { TecLayer } from './tec-layer';
 import { SatelliteLayer } from './satellite-layer';
 import { VulnerabilityLayer } from './vulnerability-layer';
 import { CatalogLayer } from './catalog-layer';
+import { DefenseZoneLayer } from './defense-zone-layer';
 
 function GlobeViewerComponent() {
   const viewerRef = useRef<HTMLDivElement>(null);
@@ -25,6 +26,7 @@ function GlobeViewerComponent() {
   const [showTec, setShowTec] = useState(false);
   const [showSatellites, setShowSatellites] = useState(true);
   const [showCatalog, setShowCatalog] = useState(true);
+  const [showDefenseZones, setShowDefenseZones] = useState(false);
   const [showRadiationZones, setShowRadiationZones] = useState(true);
   const [showKpBelts, setShowKpBelts] = useState(false);
   const [showMagnetometers, setShowMagnetometers] = useState(false);
@@ -214,6 +216,15 @@ function GlobeViewerComponent() {
               />
               <span className="text-sm text-slate-300">TEC (NOAA GloTEC)</span>
             </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showDefenseZones}
+                onChange={(e) => setShowDefenseZones(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-blue-500 focus:ring-blue-500 focus:ring-offset-0"
+              />
+              <span className="text-sm text-slate-300">Air Defense Zones</span>
+            </label>
           </div>
         </div>
       )}
@@ -314,6 +325,15 @@ function GlobeViewerComponent() {
           viewer={cesiumViewerRef.current}
           Cesium={cesiumModuleRef.current}
           visible={showCatalog}
+        />
+      )}
+
+      {/* Air defense identification zones (official coordinates only) */}
+      {cesiumReady && cesiumViewerRef.current && cesiumModuleRef.current && (
+        <DefenseZoneLayer
+          viewer={cesiumViewerRef.current}
+          Cesium={cesiumModuleRef.current}
+          visible={showDefenseZones}
         />
       )}
 
