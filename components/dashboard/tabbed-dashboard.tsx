@@ -126,13 +126,13 @@ export function TabbedDashboard() {
   }, []);
 
   return (
-    <div className="h-screen flex flex-col bg-intel-bg overflow-hidden">
+    <div className="h-screen flex flex-col bg-intel-bg overflow-hidden compact:h-auto compact:min-h-screen compact:overflow-visible">
       <Header />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col min-h-0 compact:flex-none">
         {/* Primary operational navigation */}
-        <div className="border-b border-intel-border px-4 py-2 flex-shrink-0">
-          <TabsList className="bg-intel-panel gap-1">
+        <div className="border-b border-intel-border px-4 py-2 flex-shrink-0 overflow-x-auto">
+          <TabsList className="bg-intel-panel gap-1 w-max">
             {primaryTabs.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -150,11 +150,11 @@ export function TabbedDashboard() {
         </div>
 
         {/* Advanced visualization navigation (recessed secondary row) */}
-        <div className="bg-intel-bg border-t border-intel-border px-4 py-1 flex items-center gap-3 flex-shrink-0">
-          <span className="text-[10px] font-mono uppercase tracking-widest text-intel-muted">
+        <div className="bg-intel-bg border-t border-intel-border px-4 py-1 flex items-center gap-3 flex-shrink-0 overflow-x-auto">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-intel-muted whitespace-nowrap hidden sm:inline">
             Advanced Visualization
           </span>
-          <TabsList className="bg-transparent gap-1">
+          <TabsList className="bg-transparent gap-1 w-max">
             {vizTabs.map((tab) => {
               const Icon = tab.icon;
               return (
@@ -175,24 +175,26 @@ export function TabbedDashboard() {
         <ThreatPostureStrip key={`posture-${refreshTrigger}`} />
 
         {/* Tab Content - fills remaining space */}
-        <div className="flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-hidden compact:flex-none compact:overflow-visible">
           {/* Predictive Modelling Tab */}
-          <TabsContent value="predictive-modelling" className="h-full m-0 p-4 overflow-hidden">
-            <div className="h-full flex flex-col gap-4">
+          <TabsContent value="predictive-modelling" className="h-full m-0 p-4 overflow-y-auto compact:h-auto">
+            <div className="h-full flex flex-col gap-4 compact:h-auto">
               {/* RSG Scales - fits content */}
               <div className="flex-shrink-0">
                 <RsgScalesCard key={`rsg-${refreshTrigger}`} />
               </div>
               {/* AI Predictions - takes remaining space */}
-              <div className="flex-1 min-h-0">
+              <div className="flex-1 min-h-[420px]">
                 <SuryaCardV2 key={`surya-${refreshTrigger}`} />
               </div>
             </div>
           </TabsContent>
 
           {/* Solar Wind Tab - 3x2 grid that fills viewport */}
-          <TabsContent value="solar-wind" className="h-full m-0 p-3 overflow-hidden">
-            <div className="h-full grid grid-cols-3 grid-rows-2 gap-3">
+          <TabsContent value="solar-wind" className="h-full m-0 p-3 overflow-y-auto compact:h-auto">
+            {/* Rows fill the screen when there is room and never shrink below
+                300px, so the charts inside each card always have space. */}
+            <div className="h-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 auto-rows-[minmax(300px,1fr)] gap-3 compact:h-auto">
               <SolarWindCardV2 key={`sw-${refreshTrigger}`} />
               <SolarWindPlasmaCard key={`plasma-${refreshTrigger}`} />
               <KpCardV2 key={`kp-${refreshTrigger}`} />
@@ -203,40 +205,40 @@ export function TabbedDashboard() {
           </TabsContent>
 
           {/* Events Tab */}
-          <TabsContent value="events" className="h-full m-0 p-4 overflow-hidden">
-            <div className="h-full grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <TabsContent value="events" className="h-full m-0 p-4 overflow-y-auto compact:h-auto">
+            <div className="h-full grid grid-cols-1 lg:grid-cols-2 auto-rows-[minmax(380px,1fr)] gap-4 compact:h-auto">
               <SolarImageryCard key={`imagery-${refreshTrigger}`} />
               <CmeCard key={`cme-${refreshTrigger}`} />
             </div>
           </TabsContent>
 
           {/* Globe Tab */}
-          <TabsContent value="globe" className="h-full m-0 overflow-hidden">
+          <TabsContent value="globe" className="h-full m-0 overflow-hidden compact:h-auto compact:overflow-visible">
             <GlobeViewer />
           </TabsContent>
 
           {/* National Assets Tab */}
-          <TabsContent value="national-assets" className="h-full m-0 overflow-hidden">
+          <TabsContent value="national-assets" className="h-full m-0 overflow-hidden compact:h-auto compact:overflow-visible">
             <NationalAssetsGlobe />
           </TabsContent>
 
           {/* Heliocentric Tab */}
-          <TabsContent value="heliocentric" className="h-full m-0 overflow-hidden">
+          <TabsContent value="heliocentric" className="h-full m-0 overflow-hidden compact:h-[85dvh]">
             <HeliocentricViewer />
           </TabsContent>
 
           {/* Aurora Tab */}
-          <TabsContent value="aurora" className="h-full m-0 overflow-hidden">
+          <TabsContent value="aurora" className="h-full m-0 overflow-hidden compact:h-auto compact:overflow-visible">
             <AuroraGlobe />
           </TabsContent>
 
           {/* SDA Tab */}
-          <TabsContent value="sda" className="h-full m-0 overflow-hidden">
+          <TabsContent value="sda" className="h-full m-0 overflow-hidden compact:h-auto compact:overflow-visible">
             <SDAPanel />
           </TabsContent>
 
           {/* Alerts Tab */}
-          <TabsContent value="alerts" className="h-full m-0 overflow-hidden">
+          <TabsContent value="alerts" className="h-full m-0 overflow-hidden compact:h-auto compact:overflow-visible">
             <AlertsPanel />
           </TabsContent>
         </div>

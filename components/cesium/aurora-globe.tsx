@@ -423,7 +423,7 @@ function AuroraGlobeComponent() {
   }
 
   return (
-    <div className="relative w-full h-full bg-[#050520]">
+    <div className="globe-shell relative w-full h-full bg-[#050520]">
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
           <div className="text-center">
@@ -432,11 +432,11 @@ function AuroraGlobeComponent() {
           </div>
         </div>
       )}
-      <div ref={viewerRef} className="w-full h-full" />
+      <div ref={viewerRef} className="globe-canvas w-full h-full" />
 
       {/* Header Info Panel - Top Left */}
       {cesiumReady && (
-        <div className="absolute top-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-4 min-w-[220px]">
+        <div className="globe-overlay absolute top-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-4 min-w-[220px]">
           <div className="flex items-center gap-3 mb-3">
             <h2 className="text-lg font-bold text-white">Aurora Forecast</h2>
             <div className="flex items-center gap-2">
@@ -471,7 +471,7 @@ function AuroraGlobeComponent() {
 
       {/* Hemisphere Toggle - Top Right */}
       {cesiumReady && (
-        <div className="absolute top-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3">
+        <div className="globe-overlay absolute top-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3">
           <div className="text-xs text-slate-400 mb-2">Hemisphere View</div>
           <div className="flex gap-1">
             <button
@@ -500,7 +500,7 @@ function AuroraGlobeComponent() {
 
       {/* Probability Legend - Bottom Left */}
       {cesiumReady && (
-        <div className="absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3">
+        <div className="globe-overlay absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3">
           <div className="text-xs text-slate-400 mb-2 text-center">Aurora Probability</div>
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500">10%</span>
@@ -522,7 +522,7 @@ function AuroraGlobeComponent() {
 
       {/* Day/Night Info - Bottom Right */}
       {cesiumReady && (
-        <div className="absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 text-xs">
+        <div className="globe-overlay absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 text-xs">
           <div className="flex items-center gap-2 mb-1">
             <div className="w-3 h-3 rounded-full bg-gradient-to-r from-slate-800 to-slate-400" />
             <span className="text-slate-400">Day/Night Terminator</span>

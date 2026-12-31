@@ -9,6 +9,12 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        // Small or short viewports: phones, tablets, and big TVs running at
+        // high Windows display scaling. The page scrolls instead of being
+        // locked to the screen height, so charts and globes keep real size.
+        compact: { raw: '(max-width: 767px), (max-height: 640px)' },
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

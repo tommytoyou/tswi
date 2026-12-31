@@ -70,3 +70,33 @@ body {
 .cesium-viewer-bottom {
   display: none;
 }
+
+/*
+ * Globe tabs on small or short screens (phones, tablets, and big TVs at high
+ * Windows display scaling). The globe keeps most of the screen and the
+ * control panels move below it instead of covering it. Scroll down to reach
+ * them. Same query as the `compact` screen in tailwind.config.ts.
+ */
+@media (max-width: 767px), (max-height: 640px) {
+  .globe-shell {
+    height: auto !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .globe-shell > .globe-canvas {
+    height: 85dvh !important;
+    flex-shrink: 0;
+  }
+
+  .globe-shell .globe-overlay {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0 0.75rem;
+  }
+}

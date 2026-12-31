@@ -160,7 +160,7 @@ function GlobeViewerComponent() {
   }
 
   return (
-    <div className="relative w-full h-full">
+    <div className="globe-shell relative w-full h-full">
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
           <div className="text-center">
@@ -169,11 +169,11 @@ function GlobeViewerComponent() {
           </div>
         </div>
       )}
-      <div ref={viewerRef} className="w-full h-full" />
+      <div ref={viewerRef} className="globe-canvas w-full h-full" />
 
       {/* Map Layers Panel - Bottom Left */}
       {cesiumReady && (
-        <div className="absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[180px]">
+        <div className="globe-overlay absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[180px]">
           <div className="text-sm font-semibold text-white mb-2">Map Layers</div>
           <div className="space-y-2">
             <label className="flex items-center gap-2 cursor-pointer">
@@ -209,7 +209,7 @@ function GlobeViewerComponent() {
 
       {/* Map Layers Panel - Bottom Right */}
       {cesiumReady && (
-        <div className="absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[180px]">
+        <div className="globe-overlay absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[180px]">
           <div className="text-sm font-semibold text-white mb-2">Map Layers</div>
           <div className="space-y-2">
             <label className="flex items-center gap-2 cursor-pointer">
