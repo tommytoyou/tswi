@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { config } from '@/lib/config';
+import { applySharpRendering } from '@/lib/cesium-render';
+import { useGlobeFullscreen, GlobeFullscreenButton } from './globe-fullscreen';
 import dynamic from 'next/dynamic';
 
 interface AuroraDataPoint {
@@ -88,6 +90,8 @@ function AuroraGlobeComponent() {
   const viewerRef = useRef<HTMLDivElement>(null);
   const cesiumViewerRef = useRef<any>(null);
   const cesiumModuleRef = useRef<any>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const { isFull, toggle: toggleFull, shellClass } = useGlobeFullscreen(shellRef);
   const entitiesRef = useRef<any[]>([]);
 
   const [error, setError] = useState<string | null>(null);
@@ -136,6 +140,9 @@ function AuroraGlobeComponent() {
           navigationHelpButton: true,
         });
 
+        // Draw at the screen's real resolution so lines stay sharp on big screens
+        (viewer as any).__sharpCleanup = applySharpRendering(viewer, Cesium);
+
         // Configure clock for real-time
         viewer.clock.currentTime = Cesium.JulianDate.now();
         viewer.clock.shouldAnimate = true;
@@ -177,6 +184,7 @@ function AuroraGlobeComponent() {
       mounted = false;
       if (cesiumViewerRef.current && !cesiumViewerRef.current.isDestroyed()) {
         try {
+          cesiumViewerRef.current.__sharpCleanup?.();
           cesiumViewerRef.current.destroy();
         } catch {
           // Ignore cleanup errors
@@ -423,7 +431,7 @@ function AuroraGlobeComponent() {
   }
 
   return (
-    <div className="globe-shell relative w-full h-full bg-[#050520]">
+    <div ref={shellRef} className={`globe-shell relative w-full h-full bg-[#050520] ${shellClass}`}>
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
           <div className="text-center">
@@ -433,6 +441,7 @@ function AuroraGlobeComponent() {
         </div>
       )}
       <div ref={viewerRef} className="globe-canvas w-full h-full" />
+      <GlobeFullscreenButton isFull={isFull} onToggle={toggleFull} />
 
       {/* Header Info Panel - Top Left */}
       {cesiumReady && (
