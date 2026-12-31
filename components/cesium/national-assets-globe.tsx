@@ -643,7 +643,7 @@ function NationalAssetsGlobeComponent() {
   const sectors: SectorKey[] = ['Commercial', 'Civil', 'Government', 'Military'];
 
   return (
-    <div className="relative w-full h-full">
+    <div className="globe-shell relative w-full h-full">
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
           <div className="text-center">
@@ -652,11 +652,11 @@ function NationalAssetsGlobeComponent() {
           </div>
         </div>
       )}
-      <div ref={viewerRef} className="w-full h-full" />
+      <div ref={viewerRef} className="globe-canvas w-full h-full" />
 
       {/* No orbit data: say so instead of showing a blank globe */}
       {cesiumReady && !dataLoading && tleInfo && tleInfo.returned > 0 && tleInfo.matchRate === 0 && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 max-w-md px-4 py-3 bg-amber-900/80 border border-amber-500 rounded-lg text-center">
+        <div className="globe-overlay absolute top-4 left-1/2 -translate-x-1/2 z-20 max-w-md px-4 py-3 bg-amber-900/80 border border-amber-500 rounded-lg text-center">
           <p className="text-amber-100 text-sm font-medium">
             Orbit data unavailable (CelesTrak). Positions can&apos;t be shown.
           </p>
@@ -665,7 +665,7 @@ function NationalAssetsGlobeComponent() {
 
       {/* Filter Panel - Bottom Left */}
       {cesiumReady && (
-        <div className="absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[220px]">
+        <div className="globe-overlay absolute bottom-4 left-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[220px]">
           {/* Country Filters */}
           <div className="mb-3">
             <div className="text-xs text-slate-400 mb-2">Countries</div>
@@ -738,7 +738,7 @@ function NationalAssetsGlobeComponent() {
 
       {/* Info Panel - Bottom Right */}
       {cesiumReady && (
-        <div className="absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[260px]">
+        <div className="globe-overlay absolute bottom-4 right-4 z-20 bg-slate-900/90 backdrop-blur-sm rounded-lg border border-slate-700 p-3 min-w-[260px]">
           <div className="text-sm font-semibold text-white mb-2">Statistics</div>
 
           {/* Satellite counts */}

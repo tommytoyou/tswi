@@ -568,7 +568,7 @@ export function SatelliteLayer({ viewer, Cesium, visible = true, kpValue = 0, on
         title="Satellites"
         indicatorColor="#eab308"
         defaultCollapsed={true}
-        className="absolute top-4 right-4 z-20 min-w-[220px]"
+        className="globe-overlay absolute top-4 right-4 z-20 min-w-[220px]"
       >
         {loading ? (
           <div className="flex items-center gap-2 text-slate-400 text-sm">
@@ -687,7 +687,7 @@ export function SatelliteLayer({ viewer, Cesium, visible = true, kpValue = 0, on
 
       {/* Selected Satellite Details */}
       {selectedSatellite && (
-        <div className={`absolute bottom-20 right-4 z-20 bg-slate-900/95 backdrop-blur-sm rounded-lg border ${selectedSatellite.inDanger ? 'border-red-600' : 'border-slate-700'} p-4 min-w-[240px]`}>
+        <div className={`absolute bottom-20 right-4 z-20 bg-slate-900/95 backdrop-blur-sm rounded-lg border ${selectedSatellite.inDanger ? 'border-red-600' : 'border-slate-700'} p-4 min-w-[240px] max-w-[calc(100%-2rem)]`}>
           <div className="flex justify-between items-start mb-3">
             <div>
               <h3 className="text-sm font-bold text-white">

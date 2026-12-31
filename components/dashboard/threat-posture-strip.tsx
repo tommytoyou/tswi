@@ -163,7 +163,7 @@ export function ThreatPostureStrip() {
   const placeholder = <span className="text-intel-muted">--</span>;
 
   return (
-    <div className="flex flex-row items-stretch w-full h-14 bg-intel-panel border-b border-intel-border flex-shrink-0">
+    <div className="flex flex-row items-stretch w-full h-14 bg-intel-panel border-b border-intel-border flex-shrink-0 overflow-x-auto">
       {/* Segment 1 — Overall Threat Posture */}
       <div className="flex flex-col justify-center px-4 min-w-[160px] flex-1">
         <span className={labelClass}>Threat Posture</span>
