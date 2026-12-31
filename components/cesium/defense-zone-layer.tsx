@@ -99,7 +99,7 @@ export function DefenseZoneLayer({ viewer, Cesium, visible = false }: DefenseZon
           ))}
           <p className="text-[11px] leading-snug text-slate-400">
             Only zones with an officially published coordinate list are drawn. Lines between the listed points are drawn
-            straight on the chart. Canada, Japan, South Korea, Taiwan and others will be added once their official
+            straight on the chart. Japan, South Korea, Taiwan and others will be added once their official
             coordinates are confirmed.
           </p>
         </div>

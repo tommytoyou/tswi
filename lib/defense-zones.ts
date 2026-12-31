@@ -6,8 +6,7 @@
  * Points are [latitude, longitude] in decimal degrees (west and south
  * negative), converted from the degrees and minutes in the source.
  *
- * Not yet included (no official coordinate list found so far): Canada (CADIZ),
- * Japan, South Korea, Taiwan and others. Add a zone here only with its
+ * Not yet included (no official coordinate list found so far): Japan, South Korea, Taiwan and others. Add a zone here only with its
  * official source.
  */
 
@@ -87,6 +86,34 @@ export const DEFENSE_ZONES: DefenseZone[] = [
     ],
     source: '14 CFR 99.45 (FAA), checked against eCFR and Cornell LII copies',
     sourceUrl: 'https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-99/subpart-B/section-99.45',
+  },
+  {
+    id: 'canada',
+    name: 'Canadian ADIZ (CADIZ)',
+    country: 'Canada',
+    color: '#f43f5e',
+    // NAV CANADA: North and East part (points 1 to 39) and West part (points 41 to 49)
+    rings: [
+      [
+        [dm(72, 0), -dm(66, 40)], [dm(75, 0), -dm(73, 16, 18)], [dm(76, 41, 24), -dm(75, 0)], [dm(77, 30), -dm(74, 46)],
+        [dm(78, 25), -dm(73, 46)], [dm(78, 48, 30), -dm(73, 0)], [dm(79, 39), -dm(69, 20)], [dm(80, 0), -dm(69, 0)],
+        [dm(80, 25), -dm(68, 20)], [dm(80, 45), -dm(67, 7)], [dm(80, 49, 12), -dm(66, 29)], [dm(80, 49, 48), -dm(66, 26, 18)],
+        [dm(80, 50, 30), -dm(66, 16)], [dm(81, 18, 12), -dm(64, 11)], [dm(81, 52), -dm(62, 10)], [dm(82, 13), -dm(60, 0)],
+        [dm(86, 0), -dm(60, 0)], [dm(86, 0), -dm(80, 0)], [dm(75, 0), -dm(130, 0)], [dm(75, 0), -dm(141, 0)],
+        [dm(69, 50), -dm(141, 0)], [dm(69, 50), -dm(66, 48, 21)], [dm(64, 0), -dm(67, 0)], [dm(59, 34), -dm(63, 23)],
+        [dm(55, 45), -dm(59, 41)], [dm(54, 37), -dm(56, 44)], [dm(53, 31), -dm(55, 22)], [dm(50, 40), -dm(55, 22)],
+        [dm(49, 20), -dm(53, 7)], [dm(47, 40), -dm(52, 23)], [dm(46, 30), -dm(52, 53)], [dm(46, 0), -dm(58, 0)],
+        [dm(43, 15), -dm(65, 55)], [dm(39, 30), -dm(63, 45)], [dm(45, 0), -dm(48, 0)], [dm(48, 0), -dm(47, 0)],
+        [dm(58, 0), -dm(55, 0)], [dm(61, 0), -dm(57, 0)], [dm(65, 0), -dm(57, 45)],
+      ],
+      [
+        [dm(54, 35), -dm(133, 0)], [dm(54, 0), -dm(136, 0)], [dm(52, 0), -dm(135, 0)], [dm(48, 20), -dm(132, 0)],
+        [dm(48, 20), -dm(128, 0)], [dm(48, 30), -dm(125, 0)], [dm(51, 0), -dm(129, 45)], [dm(52, 42), -dm(132, 30)],
+        [dm(53, 49), -dm(133, 0)],
+      ],
+    ],
+    source: 'NAV CANADA, CADIZ boundary revision effective May 24, 2018 (read twice)',
+    sourceUrl: 'https://www.navcanada.ca/en/spa-2018-adiz-en.pdf',
   },
   {
     id: 'china-ecs',
