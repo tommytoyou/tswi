@@ -1,17 +1,22 @@
 'use client';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { config } from '@/lib/config';
+import { applySharpRendering } from '@/lib/cesium-render';
+import { useGlobeFullscreen, GlobeFullscreenButton } from './globe-fullscreen';
 import dynamic from 'next/dynamic';
 import { KpAuroraLayer } from './kp-aurora-layer';
 import { HfBlackoutLayer } from './hf-blackout-layer';
 import { TecLayer } from './tec-layer';
 import { SatelliteLayer } from './satellite-layer';
 import { VulnerabilityLayer } from './vulnerability-layer';
+import { CatalogLayer } from './catalog-layer';
 
 function GlobeViewerComponent() {
   const viewerRef = useRef<HTMLDivElement>(null);
   const cesiumViewerRef = useRef<any>(null);
   const cesiumModuleRef = useRef<any>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const { isFull, toggle: toggleFull, shellClass } = useGlobeFullscreen(shellRef);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [cesiumReady, setCesiumReady] = useState(false);
@@ -19,6 +24,7 @@ function GlobeViewerComponent() {
   const [showAurora, setShowAurora] = useState(true);
   const [showTec, setShowTec] = useState(false);
   const [showSatellites, setShowSatellites] = useState(true);
+  const [showCatalog, setShowCatalog] = useState(true);
   const [showRadiationZones, setShowRadiationZones] = useState(true);
   const [showKpBelts, setShowKpBelts] = useState(false);
   const [showMagnetometers, setShowMagnetometers] = useState(false);
@@ -88,6 +94,9 @@ function GlobeViewerComponent() {
           navigationHelpButton: true,
         });
 
+        // Draw at the screen's real resolution so lines stay sharp on big screens
+        (viewer as any).__sharpCleanup = applySharpRendering(viewer, Cesium);
+
         // Configure clock for real-time sun position
         viewer.clock.currentTime = Cesium.JulianDate.now();
         viewer.clock.shouldAnimate = true;
@@ -139,6 +148,7 @@ function GlobeViewerComponent() {
       mounted = false;
       if (cesiumViewerRef.current && !cesiumViewerRef.current.isDestroyed()) {
         try {
+          cesiumViewerRef.current.__sharpCleanup?.();
           cesiumViewerRef.current.destroy();
           console.log('🗑️ Cesium viewer destroyed');
         } catch (err) {
@@ -160,7 +170,7 @@ function GlobeViewerComponent() {
   }
 
   return (
-    <div className="globe-shell relative w-full h-full">
+    <div ref={shellRef} className={`globe-shell relative w-full h-full ${shellClass}`}>
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
           <div className="text-center">
@@ -170,6 +180,7 @@ function GlobeViewerComponent() {
         </div>
       )}
       <div ref={viewerRef} className="globe-canvas w-full h-full" />
+      <GlobeFullscreenButton isFull={isFull} onToggle={toggleFull} />
 
       {/* Map Layers Panel - Bottom Left */}
       {cesiumReady && (
@@ -220,6 +231,15 @@ function GlobeViewerComponent() {
                 className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-yellow-500 focus:ring-yellow-500 focus:ring-offset-0"
               />
               <span className="text-sm text-slate-300">Satellites</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showCatalog}
+                onChange={(e) => setShowCatalog(e.target.checked)}
+                className="w-4 h-4 rounded border-slate-600 bg-slate-800 text-green-500 focus:ring-green-500 focus:ring-offset-0"
+              />
+              <span className="text-sm text-slate-300">All Tracked Objects</span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -285,6 +305,15 @@ function GlobeViewerComponent() {
           Cesium={cesiumModuleRef.current}
           visible={showSatellites}
           kpValue={kpValue}
+        />
+      )}
+
+      {/* Full catalog: every tracked object */}
+      {cesiumReady && cesiumViewerRef.current && cesiumModuleRef.current && (
+        <CatalogLayer
+          viewer={cesiumViewerRef.current}
+          Cesium={cesiumModuleRef.current}
+          visible={showCatalog}
         />
       )}
 

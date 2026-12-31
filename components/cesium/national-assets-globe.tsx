@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { config } from '@/lib/config';
+import { applySharpRendering } from '@/lib/cesium-render';
+import { useGlobeFullscreen, GlobeFullscreenButton } from './globe-fullscreen';
 import dynamic from 'next/dynamic';
 import * as satellite from 'satellite.js';
 
@@ -239,6 +241,8 @@ function NationalAssetsGlobeComponent() {
   const viewerRef = useRef<HTMLDivElement>(null);
   const cesiumViewerRef = useRef<any>(null);
   const cesiumModuleRef = useRef<any>(null);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const { isFull, toggle: toggleFull, shellClass } = useGlobeFullscreen(shellRef);
   const entitiesRef = useRef<any[]>([]);
 
   const [error, setError] = useState<string | null>(null);
@@ -298,6 +302,9 @@ function NationalAssetsGlobeComponent() {
           navigationHelpButton: true,
         });
 
+        // Draw at the screen's real resolution so lines stay sharp on big screens
+        (viewer as any).__sharpCleanup = applySharpRendering(viewer, Cesium);
+
         viewer.clock.currentTime = Cesium.JulianDate.now();
         viewer.clock.shouldAnimate = true;
         viewer.clock.clockRange = Cesium.ClockRange.UNBOUNDED;
@@ -335,6 +342,7 @@ function NationalAssetsGlobeComponent() {
       mounted = false;
       if (cesiumViewerRef.current && !cesiumViewerRef.current.isDestroyed()) {
         try {
+          cesiumViewerRef.current.__sharpCleanup?.();
           cesiumViewerRef.current.destroy();
         } catch {
           // Ignore cleanup errors
@@ -643,7 +651,7 @@ function NationalAssetsGlobeComponent() {
   const sectors: SectorKey[] = ['Commercial', 'Civil', 'Government', 'Military'];
 
   return (
-    <div className="globe-shell relative w-full h-full">
+    <div ref={shellRef} className={`globe-shell relative w-full h-full ${shellClass}`}>
       {isLoading && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900">
           <div className="text-center">
@@ -653,6 +661,7 @@ function NationalAssetsGlobeComponent() {
         </div>
       )}
       <div ref={viewerRef} className="globe-canvas w-full h-full" />
+      <GlobeFullscreenButton isFull={isFull} onToggle={toggleFull} positionClass="top-20 left-1/2 -translate-x-1/2" />
 
       {/* No orbit data: say so instead of showing a blank globe */}
       {cesiumReady && !dataLoading && tleInfo && tleInfo.returned > 0 && tleInfo.matchRate === 0 && (

@@ -100,3 +100,30 @@ body {
     margin: 0 0.75rem;
   }
 }
+
+/*
+ * Globe only mode (full screen button on each globe). Hides every panel on
+ * the globe and lets the globe fill the screen; the button stays.
+ */
+.globe-shell.globe-clean .globe-overlay {
+  display: none !important;
+}
+
+.globe-shell.globe-clean,
+.globe-shell.globe-clean > .globe-canvas {
+  height: 100% !important;
+  width: 100% !important;
+}
+
+.globe-shell.globe-clean {
+  display: block;
+  padding: 0;
+  background: #000;
+}
+
+.globe-shell.globe-window {
+  position: fixed !important;
+  inset: 0;
+  z-index: 1000;
+  height: 100dvh !important;
+}
